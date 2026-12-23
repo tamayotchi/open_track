@@ -372,9 +372,9 @@ Credo is a development/test-only dependency and does not start at runtime.
 
 The generated and reviewed `.credo.exs` keeps the default checks and enables
 strict mode. It covers `lib/`, `test/`, `config/`, `mix.exs`, and the seed script;
-the `app_name/` reference scaffold and historical/generated migrations are outside
-its scope. `.github/workflows/ci.yml` runs the checks and builds production assets
-and a release without production credentials.
+historical/generated migrations are outside its scope. `.github/workflows/ci.yml`
+runs the checks and builds production assets and a release without production
+credentials.
 
 Tests use real SQLite persistence with sandbox isolation and in-memory file
 storage. They cover authentication, session revocation, ownership, uniqueness,

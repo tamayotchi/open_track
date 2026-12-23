@@ -28,7 +28,6 @@
 /.pi/
 /.github/
 /.kamal/
-/app_name/
 
 # Local secrets and persistent data must never enter the build context.
 .env

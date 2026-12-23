@@ -21,8 +21,8 @@
         # You can give explicit globs or simply directories.
         # In the latter case `**/*.{ex,exs}` will be used.
         #
-        # Lint the active application, not the app_name/ reference scaffold.
-        # Historical/generated migrations remain outside the lint scope.
+        # Lint the active application; historical/generated migrations remain
+        # outside the lint scope.
         included: ["lib/", "test/", "config/", "mix.exs", "priv/repo/seeds.exs"],
         excluded: [~r"/_build/", ~r"/deps/", ~r"/node_modules/"]
       },
