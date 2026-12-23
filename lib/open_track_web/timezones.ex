@@ -2,17 +2,22 @@ defmodule OpenTrackWeb.Timezones do
   @moduledoc "Timezone choices, display formatting, and local calendar boundaries for the web UI."
 
   @utc "Etc/UTC"
+  @timezone_options_key {__MODULE__, :timezone_options}
 
   def utc, do: @utc
 
   def timezone_options do
-    zones =
-      Tzdata.zone_list()
-      |> Enum.reject(&(&1 == @utc))
-      |> Enum.sort()
-      |> Enum.map(&{label(&1), &1})
+    version = Tzdata.tzdata_version()
 
-    [{"UTC — Coordinated Universal Time", @utc} | zones]
+    case :persistent_term.get(@timezone_options_key, nil) do
+      {^version, options} ->
+        options
+
+      _ ->
+        options = build_timezone_options()
+        :persistent_term.put(@timezone_options_key, {version, options})
+        options
+    end
   end
 
   def label(@utc), do: "UTC"
@@ -25,6 +30,16 @@ defmodule OpenTrackWeb.Timezones do
   @doc "UTC instants bounding an inclusive range of local dates; the end instant is exclusive."
   def utc_range(first_date, last_date, zone) do
     {midnight_utc(first_date, zone), midnight_utc(Date.add(last_date, 1), zone)}
+  end
+
+  defp build_timezone_options do
+    zones =
+      Tzdata.zone_list()
+      |> Enum.reject(&(&1 == @utc))
+      |> Enum.sort()
+      |> Enum.map(&{label(&1), &1})
+
+    [{"UTC — Coordinated Universal Time", @utc} | zones]
   end
 
   defp midnight_utc(date, zone) do

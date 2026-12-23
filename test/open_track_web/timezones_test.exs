@@ -1,5 +1,5 @@
 defmodule OpenTrackWeb.TimezonesTest do
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: false
 
   alias OpenTrackWeb.Timezones
 
@@ -13,6 +13,37 @@ defmodule OpenTrackWeb.TimezonesTest do
     assert length(options) == length(Enum.uniq_by(options, &elem(&1, 1)))
 
     for {_label, zone} <- options, do: assert(Tzdata.zone_exists?(zone))
+  end
+
+  test "timezone_options/0 caches exact sorted options in persistent_term and refreshes on version change" do
+    cache_key = {Timezones, :timezone_options}
+    version = Tzdata.tzdata_version()
+
+    on_exit(fn -> :persistent_term.erase(cache_key) end)
+    :persistent_term.erase(cache_key)
+
+    expected = [
+      {"UTC — Coordinated Universal Time", "Etc/UTC"}
+      | Tzdata.zone_list()
+        |> Enum.reject(&(&1 == "Etc/UTC"))
+        |> Enum.sort()
+        |> Enum.map(&{String.replace(&1, "_", " "), &1})
+    ]
+
+    first = Timezones.timezone_options()
+    second = Timezones.timezone_options()
+
+    assert first == expected
+    assert second === first
+    assert :persistent_term.get(cache_key) == {version, expected}
+
+    sentinel = [{"Cached UTC", "Etc/UTC"}]
+    :persistent_term.put(cache_key, {version, sentinel})
+    assert Timezones.timezone_options() === sentinel
+
+    :persistent_term.put(cache_key, {"stale-tzdata-version", sentinel})
+    assert Timezones.timezone_options() == expected
+    assert :persistent_term.get(cache_key) == {version, expected}
   end
 
   test "today and upload dates follow the local calendar, not the UTC date" do
