@@ -37,7 +37,7 @@ if config_env() != :test do
     config :open_track, resource,
       storage: [
         service:
-          {AshStorage.Service.S3,
+          {OpenTrack.Storage.S3Service,
            bucket: bucket,
            prefix: prefix,
            endpoint_url: "https://#{account_id}.r2.cloudflarestorage.com",
@@ -45,7 +45,8 @@ if config_env() != :test do
            access_key_id_env: "R2_ACCESS_KEY_ID",
            secret_access_key_env: "R2_SECRET_ACCESS_KEY",
            presigned: true,
-           expires_in: 300}
+           expires_in: 600,
+           url_cache_window: 300}
       ]
   end
 end

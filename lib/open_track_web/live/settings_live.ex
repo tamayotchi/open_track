@@ -177,6 +177,7 @@ defmodule OpenTrackWeb.SettingsLive do
             class="account-avatar account-profile-avatar object-cover"
             width="112"
             height="112"
+            decoding="async"
             alt="Your avatar"
           />
           <span
@@ -217,7 +218,12 @@ defmodule OpenTrackWeb.SettingsLive do
               class="auth-form"
             >
               <label for={@uploads.avatar.ref}>Profile photo</label>
-              <.live_file_input upload={@uploads.avatar} class="avatar-file-input" />
+              <.live_file_input
+                upload={@uploads.avatar}
+                class="avatar-file-input"
+                data-resize-max-dim="512"
+                data-resize-quality="0.82"
+              />
               <div :for={entry <- @uploads.avatar.entries}>
                 <.live_img_preview entry={entry} class="size-20 rounded-full object-cover" />
                 <button

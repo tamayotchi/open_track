@@ -34,6 +34,7 @@ defmodule OpenTrackWeb.FoodComponents do
             src={@user.avatar_url}
             alt=""
             loading="lazy"
+            decoding="async"
             class="size-11 shrink-0 rounded-full border-2 border-black object-cover"
           />
           <span
@@ -187,6 +188,7 @@ defmodule OpenTrackWeb.FoodComponents do
       alt="Saved food moment"
       class="food-image"
       loading="lazy"
+      decoding="async"
     />
     """
   end

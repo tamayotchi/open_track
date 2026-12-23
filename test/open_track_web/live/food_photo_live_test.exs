@@ -68,6 +68,11 @@ defmodule OpenTrackWeb.FoodPhotoLiveTest do
     assert has_element?(view, "#nav-add-food[aria-current='page']")
     refute has_element?(view, "#nav-account[aria-current]")
 
+    assert has_element?(
+             view,
+             "#photo-form input[type='file'][data-resize-max-dim='1280'][data-resize-quality='0.82']"
+           )
+
     upload =
       file_input(view, "#photo-form", :photo, [
         %{name: "lunch.png", content: image_bytes(), type: "image/png"}
@@ -89,10 +94,24 @@ defmodule OpenTrackWeb.FoodPhotoLiveTest do
     ExUnit.CaptureLog.capture_log(fn -> drain_analysis() end)
     assert_analysis(photo.id, owner, :failed)
     assert is_binary(photo.image_url)
-    assert has_element?(profile, "#photos-#{photo.id} img[src='#{photo.image_url}']")
+
+    assert has_element?(
+             profile,
+             "#photos-#{photo.id} img[src='#{photo.image_url}'][decoding='async']"
+           )
+
     {:ok, reloaded, _} = live(conn, "/app/profile/#{owner.nickname}")
-    assert has_element?(reloaded, "#photos-#{photo.id} img[src='#{photo.image_url}']")
-    assert has_element?(reloaded, "#food_log-#{photo.id} img[src='#{photo.image_url}']")
+
+    assert has_element?(
+             reloaded,
+             "#photos-#{photo.id} img[src='#{photo.image_url}'][decoding='async']"
+           )
+
+    assert has_element?(
+             reloaded,
+             "#food_log-#{photo.id} img[src='#{photo.image_url}'][decoding='async']"
+           )
+
     reloaded |> element("#photos-#{photo.id} button[phx-click='delete-photo']") |> render_click()
     refute has_element?(reloaded, "#photos-#{photo.id}")
     refute has_element?(reloaded, "#food_log-#{photo.id}")
