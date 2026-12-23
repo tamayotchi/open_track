@@ -4,6 +4,8 @@ config :ash, policies: [show_policy_breakdowns?: true]
 # Configure your database
 config :open_track, OpenTrack.Repo,
   database: Path.expand("../open_track_dev.db", __DIR__),
+  busy_timeout: 20_000,
+  default_transaction_mode: :immediate,
   stacktrace: true,
   show_sensitive_data_on_connection_error: true
 
