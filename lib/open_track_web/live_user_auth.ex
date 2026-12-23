@@ -39,16 +39,23 @@ defmodule OpenTrackWeb.LiveUserAuth do
 
         socket =
           socket
+          |> assign(:__session_checked_on_mount__, true)
           |> attach_hook(:session_event, :handle_event, fn _, _, socket ->
             check_session(socket, token)
           end)
           |> attach_hook(:session_params, :handle_params, fn _, _, socket ->
-            check_session(socket, token)
+            check_params_session(socket, token)
           end)
 
         {:cont, socket}
     end
   end
+
+  defp check_params_session(%{assigns: %{__session_checked_on_mount__: true}} = socket, _token) do
+    {:cont, assign(socket, :__session_checked_on_mount__, false)}
+  end
+
+  defp check_params_session(socket, token), do: check_session(socket, token)
 
   defp check_session(socket, token) do
     if UserAuth.valid_session?(token, socket.assigns.current_user) do

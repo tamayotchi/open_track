@@ -19,6 +19,7 @@ defmodule OpenTrack.Application do
        )},
       {DNSCluster, query: Application.get_env(:open_track, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: OpenTrack.PubSub},
+      OpenTrack.Accounts.SessionCache,
       # Start to serve requests, typically the last entry
       OpenTrackWeb.Endpoint,
       {AshAuthentication.Supervisor, [otp_app: :open_track]}

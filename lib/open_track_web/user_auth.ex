@@ -10,9 +10,10 @@ defmodule OpenTrackWeb.UserAuth do
   import Plug.Conn
 
   alias AshAuthentication.{Info, Jwt, TokenResource}
+  alias AshAuthentication.Jwt.Config, as: JwtConfig
   alias AshAuthentication.Plug.Helpers
   alias AshAuthentication.Strategy.RememberMe.Plug.Helpers, as: RememberMe
-  alias OpenTrack.Accounts.{Token, User}
+  alias OpenTrack.Accounts.{SessionCache, Token, User}
 
   @session_key "user_token"
 
@@ -33,7 +34,7 @@ defmodule OpenTrackWeb.UserAuth do
   @doc "Load a user from a session, including on a new LiveView WebSocket connection."
   def user_from_session(session) do
     with {:ok, subject} <- verify_session_token(session[@session_key]),
-         {:ok, user} <- AshAuthentication.subject_to_user(subject, User) do
+         {:ok, user} <- fetch_user_by_subject(subject) do
       user
     else
       _ -> nil
@@ -69,22 +70,27 @@ defmodule OpenTrackWeb.UserAuth do
 
   @doc "Revoke server-side credentials before forgetting the browser session."
   def log_out_user(conn) do
+    session_token = get_session(conn, @session_key)
+
+    conn =
+      conn
+      |> RememberMe.delete_all_remember_me_cookies(:open_track)
+      |> Helpers.revoke_bearer_tokens(:open_track)
+      |> Helpers.revoke_session_tokens(:open_track)
+      |> renew_session()
+
+    evict_session_token(session_token)
     conn
-    |> RememberMe.delete_all_remember_me_cookies(:open_track)
-    |> Helpers.revoke_bearer_tokens(:open_track)
-    |> Helpers.revoke_session_tokens(:open_track)
-    |> renew_session()
   end
 
   defp verify_session_token(token) when is_binary(token) do
-    with {:ok, %{"sub" => subject, "jti" => jti} = claims, User}
-         when is_binary(subject) and is_binary(jti) and not is_map_key(claims, "act") <-
-           Jwt.verify(token, User),
+    with {:ok, %{"sub" => subject, "jti" => jti, "exp" => exp} = claims}
+         when is_binary(subject) and byte_size(subject) > 0 and
+                is_binary(jti) and byte_size(jti) > 0 and
+                is_integer(exp) and not is_map_key(claims, "act") <-
+           verify_jwt_claims(token),
          true <- Map.get(claims, "purpose", "user") == "user",
-         # Short-lived sign-in tokens and remember-me tokens are not sessions.
-         # Logout changes the stored purpose to "revocation".
-         {:ok, [%{subject: ^subject}]} <-
-           TokenResource.Actions.get_token(Token, %{jti: jti, purpose: "user"}) do
+         :ok <- verify_persisted_token(jti, subject, exp) do
       {:ok, subject}
     else
       _ -> :error
@@ -92,6 +98,78 @@ defmodule OpenTrackWeb.UserAuth do
   end
 
   defp verify_session_token(_), do: :error
+
+  defp verify_jwt_claims(token) do
+    signer = JwtConfig.token_signer(User)
+    defaults = JwtConfig.default_claims(User) |> Map.delete("jti")
+
+    with {:ok, claims} <- Joken.verify(token, signer),
+         {:ok, claims} <- Joken.validate(defaults, claims, User) do
+      {:ok, claims}
+    else
+      _ -> :error
+    end
+  end
+
+  defp verify_persisted_token(jti, subject, exp) do
+    case SessionCache.get_token(jti) do
+      {:ok, {^subject, _expires_at_unix}} ->
+        :ok
+
+      {:ok, _other_subject} ->
+        :error
+
+      :miss ->
+        verify_persisted_token_from_db(jti, subject, exp)
+    end
+  end
+
+  defp verify_persisted_token_from_db(jti, subject, exp) do
+    # Short-lived sign-in tokens and remember-me tokens are not sessions.
+    # Logout changes the stored purpose to "revocation". Because jti is the
+    # primary key of `tokens`, requiring a persisted unexpired "user" record
+    # proves the token is active and unrevoked in a single SQL query.
+    case TokenResource.Actions.get_token(Token, %{jti: jti, purpose: "user"}) do
+      {:ok, [%{subject: ^subject, expires_at: expires_at}]} ->
+        expires_at_unix = min(exp, DateTime.to_unix(expires_at))
+
+        if expires_at_unix > System.system_time(:second) do
+          SessionCache.put_token(jti, subject, expires_at_unix)
+          :ok
+        else
+          :error
+        end
+
+      _ ->
+        :error
+    end
+  end
+
+  defp fetch_user_by_subject(subject) do
+    case SessionCache.get_user(subject) do
+      {:ok, %User{} = user} ->
+        {:ok, user}
+
+      :miss ->
+        case AshAuthentication.subject_to_user(subject, User) do
+          {:ok, %User{} = user} ->
+            SessionCache.put_user(subject, user)
+            {:ok, user}
+
+          _ ->
+            :error
+        end
+    end
+  end
+
+  defp evict_session_token(token) when is_binary(token) do
+    case Jwt.peek(token) do
+      {:ok, %{"jti" => jti}} when is_binary(jti) -> SessionCache.delete_token(jti)
+      _ -> :ok
+    end
+  end
+
+  defp evict_session_token(_), do: :ok
 
   defp renew_session(conn) do
     # Rotate the CSRF state as well as the session; don't carry an anonymous

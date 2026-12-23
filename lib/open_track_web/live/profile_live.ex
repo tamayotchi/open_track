@@ -9,11 +9,21 @@ defmodule OpenTrackWeb.ProfileLive do
 
   @impl true
   def handle_params(%{"nickname" => nickname}, _uri, socket) do
+    load_fields =
+      if connected?(socket),
+        do: [:avatar_url, :followers_count, :following_count],
+        else: [:followers_count, :following_count]
+
     profile =
       Accounts.get_public_profile!(nickname,
         not_found_error?: false,
-        load: [:avatar_url, :followers_count, :following_count]
+        load: load_fields
       )
+
+    profile =
+      if profile && not connected?(socket),
+        do: %{profile | avatar_url: nil},
+        else: profile
 
     {:noreply, load_profile(socket, profile)}
   end
@@ -39,12 +49,18 @@ defmodule OpenTrackWeb.ProfileLive do
           {:noreply, put_flash(socket, :error, "Could not update your follow. Please try again.")}
 
         _ ->
-          profile =
+          counts =
             Accounts.get_public_profile!(profile.nickname,
-              load: [:avatar_url, :followers_count, :following_count]
+              load: [:followers_count, :following_count]
             )
 
-          {:noreply, socket |> assign(:profile, profile) |> assign_follow(profile)}
+          profile = %{
+            profile
+            | followers_count: counts.followers_count,
+              following_count: counts.following_count
+          }
+
+          {:noreply, assign(socket, profile: profile, following?: event == "follow")}
       end
     else
       {:noreply, socket}
@@ -100,21 +116,37 @@ defmodule OpenTrackWeb.ProfileLive do
     settings = profile.public_settings
     timezone = settings.timezone || Timezones.utc()
 
-    socket
-    |> assign(
-      profile: profile,
-      profile_owner?:
-        not is_nil(socket.assigns.current_user) && socket.assigns.current_user.id == profile.id,
-      page_title: "#{profile.nickname}'s journal",
-      view_mode: :cards,
-      timezone: timezone,
-      timezone_label: Timezones.label(timezone),
-      days: 7,
-      settings: settings
-    )
-    |> assign_follow(profile)
-    |> load_photos()
-    |> load_nutrition()
+    socket =
+      assign(socket,
+        profile: profile,
+        profile_owner?:
+          not is_nil(socket.assigns.current_user) && socket.assigns.current_user.id == profile.id,
+        page_title: "#{profile.nickname}'s journal",
+        view_mode: :cards,
+        timezone: timezone,
+        timezone_label: Timezones.label(timezone),
+        days: 7,
+        settings: settings
+      )
+
+    if connected?(socket) do
+      socket
+      |> assign_follow(profile)
+      |> load_photos()
+      |> load_nutrition()
+    else
+      socket
+      |> assign(
+        following?: false,
+        photo_count: 0,
+        more?: false,
+        after: nil,
+        entries: [],
+        today: Timezones.today(timezone)
+      )
+      |> stream(:photos, [], reset: true)
+      |> stream(:food_log, [], reset: true)
+    end
   end
 
   defp assign_follow(socket, profile) do
@@ -131,7 +163,7 @@ defmodule OpenTrackWeb.ProfileLive do
   defp unfollow(profile_id, user) do
     case Accounts.get_follow(profile_id, actor: user, not_found_error?: false) do
       {:ok, nil} -> :ok
-      {:ok, follow} -> Accounts.unfollow_user(follow.id, actor: user)
+      {:ok, follow} -> Accounts.unfollow_user(follow, actor: user)
       {:error, error} -> {:error, error}
     end
   end
