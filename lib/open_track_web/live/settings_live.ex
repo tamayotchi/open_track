@@ -8,11 +8,18 @@ defmodule OpenTrackWeb.SettingsLive do
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
 
-    profile =
-      Accounts.get_user_by_id!(user.id,
-        actor: user,
-        load: [:settings, :avatar, :avatar_url, :followers_count, :following_count]
-      )
+    {profile, settings} =
+      if connected?(socket) do
+        loaded =
+          Accounts.get_user_by_id!(user.id,
+            actor: user,
+            load: [:settings, :avatar_url, :followers_count, :following_count]
+          )
+
+        {loaded, loaded.settings}
+      else
+        {%{user | avatar_url: nil, followers_count: 0, following_count: 0}, nil}
+      end
 
     {:ok,
      socket
@@ -21,7 +28,7 @@ defmodule OpenTrackWeb.SettingsLive do
        timezone_options: Timezones.timezone_options(),
        profile: profile
      )
-     |> assign_settings_forms(profile.settings)
+     |> assign_settings_forms(settings)
      |> allow_upload(:avatar,
        accept: ~w(.jpg .jpeg .png .webp),
        max_entries: 1,
@@ -130,7 +137,7 @@ defmodule OpenTrackWeb.SettingsLive do
       :profile,
       Accounts.get_user_by_id!(user.id,
         actor: user,
-        load: [:avatar, :avatar_url, :followers_count, :following_count]
+        load: [:avatar_url, :followers_count, :following_count]
       )
     )
   end
@@ -171,7 +178,7 @@ defmodule OpenTrackWeb.SettingsLive do
         <h1>Make it <span class="highlight">yours.</span></h1>
         <div id="account-profile-card" class="account-card">
           <img
-            :if={@profile.avatar}
+            :if={@profile.avatar_url}
             id="account-avatar-image"
             src={@profile.avatar_url}
             class="account-avatar account-profile-avatar object-cover"
@@ -180,7 +187,7 @@ defmodule OpenTrackWeb.SettingsLive do
             alt="Your avatar"
           />
           <span
-            :if={!@profile.avatar}
+            :if={!@profile.avatar_url}
             id="account-avatar-placeholder"
             class="account-avatar account-profile-avatar"
           >
@@ -239,7 +246,7 @@ defmodule OpenTrackWeb.SettingsLive do
                 Save avatar
               </button>
               <button
-                :if={@profile.avatar}
+                :if={@profile.avatar_url}
                 type="button"
                 id="remove-avatar"
                 phx-click="remove-avatar"

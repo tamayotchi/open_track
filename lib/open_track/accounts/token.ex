@@ -21,6 +21,12 @@ defmodule OpenTrack.Accounts.Token do
       filter expr(expires_at < now())
     end
 
+    read :read_expired do
+      description "Look up all expired tokens for streaming expunge on SQLite."
+      filter expr(expires_at < now())
+      pagination keyset?: true, required?: false
+    end
+
     read :get_token do
       description "Look up a token by JTI or token, and an optional purpose."
       get? true
@@ -45,6 +51,7 @@ defmodule OpenTrack.Accounts.Token do
       argument :token, :string, allow_nil?: false, sensitive?: true
 
       change AshAuthentication.TokenResource.RevokeTokenChange
+      change OpenTrack.Accounts.Token.Changes.InvalidateSessionCache
     end
 
     create :revoke_jti do
@@ -54,6 +61,7 @@ defmodule OpenTrack.Accounts.Token do
       argument :jti, :string, allow_nil?: false, sensitive?: true
 
       change AshAuthentication.TokenResource.RevokeJtiChange
+      change OpenTrack.Accounts.Token.Changes.InvalidateSessionCache
     end
 
     create :store_token do
@@ -66,6 +74,7 @@ defmodule OpenTrack.Accounts.Token do
     destroy :expunge_expired do
       description "Deletes expired tokens."
       change filter(expr(expires_at < now()))
+      change OpenTrack.Accounts.Token.Changes.InvalidateSessionCache
     end
 
     update :revoke_all_stored_for_subject do
@@ -73,6 +82,7 @@ defmodule OpenTrack.Accounts.Token do
       accept [:extra_data]
       argument :subject, :string, allow_nil?: false, sensitive?: true
       change AshAuthentication.TokenResource.RevokeAllStoredForSubjectChange
+      change OpenTrack.Accounts.Token.Changes.InvalidateSessionCache
     end
   end
 

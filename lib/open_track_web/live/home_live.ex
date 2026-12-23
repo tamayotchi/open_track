@@ -6,15 +6,28 @@ defmodule OpenTrackWeb.HomeLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    user = socket.assigns.current_user
+    if connected?(socket) do
+      user = socket.assigns.current_user
 
-    settings =
-      Accounts.get_user_by_id!(user.id, actor: user, load: :public_settings).public_settings
+      settings =
+        Accounts.get_user_by_id!(user.id, actor: user, load: :public_settings).public_settings
 
-    {:ok,
-     socket
-     |> assign(page_title: "Home", timezone: settings.timezone || Timezones.utc())
-     |> load_feed()}
+      {:ok,
+       socket
+       |> assign(page_title: "Home", timezone: settings.timezone || Timezones.utc())
+       |> load_feed()}
+    else
+      {:ok,
+       socket
+       |> assign(
+         page_title: "Home",
+         timezone: Timezones.utc(),
+         more?: false,
+         after: nil,
+         feed_error?: false
+       )
+       |> stream(:posts, [])}
+    end
   end
 
   @impl true

@@ -137,6 +137,10 @@ defmodule OpenTrack.Accounts.User do
     end
   end
 
+  changes do
+    change OpenTrack.Accounts.User.Changes.InvalidateSessionCache, on: [:update, :destroy]
+  end
+
   attributes do
     uuid_primary_key :id
 
