@@ -55,6 +55,23 @@ defmodule OpenTrack.Accounts.User do
   sqlite do
     table "users"
     repo OpenTrack.Repo
+
+    custom_statements do
+      statement :users_cast_id_idx do
+        up "CREATE INDEX IF NOT EXISTS users_cast_id_idx ON users (CAST(id AS TEXT))"
+        down "DROP INDEX IF EXISTS users_cast_id_idx"
+      end
+
+      statement :users_nickname_nocase_idx do
+        up "CREATE INDEX IF NOT EXISTS users_nickname_nocase_idx ON users (nickname COLLATE NOCASE)"
+        down "DROP INDEX IF EXISTS users_nickname_nocase_idx"
+      end
+
+      statement :users_email_nocase_idx do
+        up "CREATE INDEX IF NOT EXISTS users_email_nocase_idx ON users (email COLLATE NOCASE)"
+        down "DROP INDEX IF EXISTS users_email_nocase_idx"
+      end
+    end
   end
 
   actions do
@@ -182,16 +199,14 @@ defmodule OpenTrack.Accounts.User do
                 target_body_fat_percent: settings.target_body_fat_percent,
                 timezone: settings.timezone
               })
-  end
 
-  aggregates do
-    count :followers_count, :follower_connections do
-      authorize? false
-    end
+    calculate :followers_count,
+              :integer,
+              expr(fragment("(SELECT count(*) FROM follows WHERE followed_id = ?)", id))
 
-    count :following_count, :following_connections do
-      authorize? false
-    end
+    calculate :following_count,
+              :integer,
+              expr(fragment("(SELECT count(*) FROM follows WHERE follower_id = ?)", id))
   end
 
   identities do

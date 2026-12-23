@@ -11,6 +11,13 @@ defmodule OpenTrack.Accounts.Token do
   sqlite do
     table "tokens"
     repo OpenTrack.Repo
+
+    custom_statements do
+      statement :tokens_cast_expires_at_idx do
+        up "CREATE INDEX IF NOT EXISTS tokens_cast_expires_at_idx ON tokens (CAST(expires_at AS TEXT))"
+        down "DROP INDEX IF EXISTS tokens_cast_expires_at_idx"
+      end
+    end
   end
 
   actions do

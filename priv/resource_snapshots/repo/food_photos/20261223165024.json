@@ -1,0 +1,127 @@
+{
+  "attributes": [
+    {
+      "default": "nil",
+      "size": null,
+      "type": "uuid",
+      "source": "id",
+      "references": null,
+      "allow_nil?": false,
+      "primary_key?": true,
+      "generated?": false
+    },
+    {
+      "default": "nil",
+      "size": null,
+      "type": "text",
+      "source": "analysis_status",
+      "references": null,
+      "allow_nil?": false,
+      "primary_key?": false,
+      "generated?": false
+    },
+    {
+      "default": "nil",
+      "size": null,
+      "type": "map",
+      "source": "analysis",
+      "references": null,
+      "allow_nil?": true,
+      "primary_key?": false,
+      "generated?": false
+    },
+    {
+      "default": "nil",
+      "size": null,
+      "type": "utc_datetime_usec",
+      "source": "inserted_at",
+      "references": null,
+      "allow_nil?": false,
+      "primary_key?": false,
+      "generated?": false
+    },
+    {
+      "default": "nil",
+      "size": null,
+      "type": "utc_datetime_usec",
+      "source": "updated_at",
+      "references": null,
+      "allow_nil?": false,
+      "primary_key?": false,
+      "generated?": false
+    },
+    {
+      "default": "nil",
+      "size": null,
+      "type": "uuid",
+      "source": "user_id",
+      "references": {
+        "name": "food_photos_user_id_fkey",
+        "table": "users",
+        "multitenancy": {
+          "global": null,
+          "strategy": null,
+          "attribute": null
+        },
+        "destination_attribute": "id",
+        "primary_key?": true,
+        "on_update": null,
+        "on_delete": null,
+        "deferrable": false,
+        "match_tenant?": false,
+        "destination_attribute_default": null,
+        "destination_attribute_generated": null
+      },
+      "allow_nil?": false,
+      "primary_key?": false,
+      "generated?": false
+    }
+  ],
+  "table": "food_photos",
+  "hash": "6CDD26ECBAC277E0696630D44781B766D7C2F5EED23B3752300AF03339BA1195",
+  "repo": "Elixir.OpenTrack.Repo",
+  "multitenancy": {
+    "global": null,
+    "strategy": null,
+    "attribute": null
+  },
+  "identities": [],
+  "strict?": false,
+  "custom_indexes": [
+    {
+      "message": null,
+      "name": null,
+      "table": null,
+      "include": null,
+      "where": null,
+      "fields": [
+        "user_id",
+        "inserted_at"
+      ],
+      "unique": false,
+      "using": null
+    }
+  ],
+  "base_filter": null,
+  "custom_statements": [
+    {
+      "name": "food_photos_cast_id_idx",
+      "up": "CREATE UNIQUE INDEX IF NOT EXISTS food_photos_cast_id_idx ON food_photos (CAST(id AS TEXT))",
+      "down": "DROP INDEX IF EXISTS food_photos_cast_id_idx",
+      "code?": false
+    },
+    {
+      "name": "food_photos_cast_user_inserted_id_idx",
+      "up": "CREATE INDEX IF NOT EXISTS food_photos_cast_user_inserted_id_idx ON food_photos (CAST(user_id AS TEXT), inserted_at DESC, id DESC)",
+      "down": "DROP INDEX IF EXISTS food_photos_cast_user_inserted_id_idx",
+      "code?": false
+    },
+    {
+      "name": "food_photos_cast_nutrition_idx",
+      "up": "CREATE INDEX IF NOT EXISTS food_photos_cast_nutrition_idx ON food_photos (CAST(user_id AS TEXT), CAST(analysis_status AS TEXT), CAST(inserted_at AS TEXT))",
+      "down": "DROP INDEX IF EXISTS food_photos_cast_nutrition_idx",
+      "code?": false
+    }
+  ],
+  "has_create_action": true
+}
