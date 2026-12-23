@@ -19,6 +19,22 @@ defmodule OpenTrack.Accounts.Follow do
     custom_indexes do
       index [:followed_id]
     end
+
+    custom_statements do
+      statement :follows_cast_follower_followed_idx do
+        up "CREATE INDEX IF NOT EXISTS follows_cast_follower_followed_idx " <>
+             "ON follows (CAST(follower_id AS TEXT), followed_id)"
+
+        down "DROP INDEX IF EXISTS follows_cast_follower_followed_idx"
+      end
+
+      statement :follows_cast_followed_follower_idx do
+        up "CREATE INDEX IF NOT EXISTS follows_cast_followed_follower_idx " <>
+             "ON follows (CAST(followed_id AS TEXT), CAST(follower_id AS TEXT))"
+
+        down "DROP INDEX IF EXISTS follows_cast_followed_follower_idx"
+      end
+    end
   end
 
   actions do

@@ -51,6 +51,27 @@ defmodule OpenTrack.Food.FoodPhoto do
     custom_indexes do
       index [:user_id, :inserted_at]
     end
+
+    custom_statements do
+      statement :food_photos_cast_id_idx do
+        up "CREATE UNIQUE INDEX IF NOT EXISTS food_photos_cast_id_idx ON food_photos (CAST(id AS TEXT))"
+        down "DROP INDEX IF EXISTS food_photos_cast_id_idx"
+      end
+
+      statement :food_photos_cast_user_inserted_id_idx do
+        up "CREATE INDEX IF NOT EXISTS food_photos_cast_user_inserted_id_idx " <>
+             "ON food_photos (CAST(user_id AS TEXT), inserted_at DESC, id DESC)"
+
+        down "DROP INDEX IF EXISTS food_photos_cast_user_inserted_id_idx"
+      end
+
+      statement :food_photos_cast_nutrition_idx do
+        up "CREATE INDEX IF NOT EXISTS food_photos_cast_nutrition_idx " <>
+             "ON food_photos (CAST(user_id AS TEXT), CAST(analysis_status AS TEXT), CAST(inserted_at AS TEXT))"
+
+        down "DROP INDEX IF EXISTS food_photos_cast_nutrition_idx"
+      end
+    end
   end
 
   actions do
@@ -66,7 +87,7 @@ defmodule OpenTrack.Food.FoodPhoto do
       description "Newest food photos belonging to a public profile."
       argument :user_id, :uuid, allow_nil?: false
       filter expr(user_id == ^arg(:user_id))
-      prepare build(sort: [inserted_at: :desc])
+      prepare build(sort: [inserted_at: :desc, id: :desc])
       pagination keyset?: true
     end
 

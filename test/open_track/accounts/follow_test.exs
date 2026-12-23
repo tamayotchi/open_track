@@ -2,6 +2,7 @@ defmodule OpenTrack.Accounts.FollowTest do
   use OpenTrack.DataCase
 
   import OpenTrack.Fixtures
+  alias Ecto.Adapters.SQL
   alias OpenTrack.Accounts
 
   test "follows are directional, unique, and reflected in public counts" do
@@ -56,22 +57,44 @@ defmodule OpenTrack.Accounts.FollowTest do
         {self(), ref}
       )
 
-    try do
-      for {profile, expected} <- [{owner, {2, 2}}, {empty, {0, 0}}] do
-        assert counts(profile) == expected
-        assert_receive {^ref, sql}
-        assert sql =~ ~s(FROM "users")
-        assert sql =~ "LEFT OUTER JOIN"
-        assert sql =~ "GROUP BY"
-        refute_receive {^ref, _}
+    queries =
+      try do
+        for {profile, expected} <- [{owner, {2, 2}}, {empty, {0, 0}}] do
+          assert counts(profile) == expected
+          assert_receive {^ref, sql, params}
+          assert sql =~ ~s(FROM "users")
+          assert sql =~ ~s(LEFT OUTER JOIN "settings")
+          refute sql =~ "GROUP BY"
+          refute_receive {^ref, _, _}
+          {sql, params}
+        end
+      after
+        :telemetry.detach(handler)
       end
-    after
-      :telemetry.detach(handler)
+
+    for {sql, params} <- queries do
+      plan = SQL.query!(Repo, "EXPLAIN QUERY PLAN " <> sql, params)
+      details = Enum.map(plan.rows, &List.last/1)
+
+      assert Enum.any?(
+               details,
+               &(&1 =~
+                   "SEARCH follows USING COVERING INDEX follows_followed_id_index (followed_id=?)")
+             )
+
+      assert Enum.any?(
+               details,
+               &(&1 =~
+                   "SEARCH follows USING COVERING INDEX follows_unique_follow_index (follower_id=?)")
+             )
+
+      refute Enum.any?(details, &(&1 =~ "MATERIALIZE"))
+      refute Enum.any?(details, &(&1 =~ ~r/\bSCAN\b/))
     end
   end
 
   def record_query(_event, _measurements, metadata, {pid, ref}) do
-    send(pid, {ref, metadata.query})
+    send(pid, {ref, metadata.query, metadata.params})
   end
 
   test "only the follower can read or remove their connection" do

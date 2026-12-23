@@ -16,6 +16,13 @@ defmodule OpenTrack.Accounts.User.Settings do
     table "settings"
     repo OpenTrack.Repo
     migration_defaults timezone: "\"Etc/UTC\""
+
+    custom_statements do
+      statement :settings_cast_user_id_idx do
+        up "CREATE INDEX IF NOT EXISTS settings_cast_user_id_idx ON settings (CAST(user_id AS TEXT))"
+        down "DROP INDEX IF EXISTS settings_cast_user_id_idx"
+      end
+    end
   end
 
   actions do

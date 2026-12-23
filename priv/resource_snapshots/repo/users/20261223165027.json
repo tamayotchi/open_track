@@ -1,0 +1,96 @@
+{
+  "attributes": [
+    {
+      "default": "nil",
+      "size": null,
+      "type": "uuid",
+      "source": "id",
+      "references": null,
+      "allow_nil?": false,
+      "primary_key?": true,
+      "generated?": false
+    },
+    {
+      "default": "nil",
+      "size": null,
+      "type": "citext",
+      "source": "email",
+      "references": null,
+      "allow_nil?": false,
+      "primary_key?": false,
+      "generated?": false
+    },
+    {
+      "default": "nil",
+      "size": null,
+      "type": "citext",
+      "source": "nickname",
+      "references": null,
+      "allow_nil?": false,
+      "primary_key?": false,
+      "generated?": false
+    },
+    {
+      "default": "nil",
+      "size": null,
+      "type": "text",
+      "source": "hashed_password",
+      "references": null,
+      "allow_nil?": false,
+      "primary_key?": false,
+      "generated?": false
+    }
+  ],
+  "table": "users",
+  "hash": "3772A6081F5A38D2D4026C983E998667C7BDA17E2E5099B3DB74806823F439DD",
+  "repo": "Elixir.OpenTrack.Repo",
+  "multitenancy": {
+    "global": null,
+    "strategy": null,
+    "attribute": null
+  },
+  "identities": [
+    {
+      "name": "unique_email",
+      "keys": [
+        "email"
+      ],
+      "nils_distinct?": true,
+      "base_filter": null,
+      "index_name": "users_unique_email_index"
+    },
+    {
+      "name": "unique_nickname",
+      "keys": [
+        "nickname"
+      ],
+      "nils_distinct?": true,
+      "base_filter": null,
+      "index_name": "users_unique_nickname_index"
+    }
+  ],
+  "strict?": false,
+  "custom_indexes": [],
+  "base_filter": null,
+  "custom_statements": [
+    {
+      "name": "users_cast_id_idx",
+      "up": "CREATE INDEX IF NOT EXISTS users_cast_id_idx ON users (CAST(id AS TEXT))",
+      "down": "DROP INDEX IF EXISTS users_cast_id_idx",
+      "code?": false
+    },
+    {
+      "name": "users_nickname_nocase_idx",
+      "up": "CREATE INDEX IF NOT EXISTS users_nickname_nocase_idx ON users (nickname COLLATE NOCASE)",
+      "down": "DROP INDEX IF EXISTS users_nickname_nocase_idx",
+      "code?": false
+    },
+    {
+      "name": "users_email_nocase_idx",
+      "up": "CREATE INDEX IF NOT EXISTS users_email_nocase_idx ON users (email COLLATE NOCASE)",
+      "down": "DROP INDEX IF EXISTS users_email_nocase_idx",
+      "code?": false
+    }
+  ],
+  "has_create_action": true
+}

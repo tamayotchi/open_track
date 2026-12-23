@@ -117,7 +117,7 @@ defmodule OpenTrack.FoodTest do
 
     assert [second] = second_page.results
     refute second_page.more?
-    assert Enum.sort([first.id, second.id]) == Enum.sort(Enum.map(photos, & &1.id))
+    assert [first.id, second.id] == Enum.sort(Enum.map(photos, & &1.id), :desc)
   end
 
   test "record reads stay owner-only while profile photo reads are public" do
