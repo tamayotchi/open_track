@@ -291,7 +291,7 @@ defmodule OpenTrack.Food.Analysis.AnalyzePhotoTest do
     assert TestStorage.list_keys() == []
   end
 
-  test "enqueue failure rolls back creation before uploading any bytes", %{owner: owner} do
+  test "enqueue failure rolls back creation and cleans up uploaded bytes", %{owner: owner} do
     # An infrastructure failure, inside the sandbox so the table is restored on exit.
     Repo.query!("DROP TABLE oban_jobs")
 

@@ -15,6 +15,7 @@ defmodule OpenTrack.Food.FoodPhoto do
     data_layer: AshSqlite.DataLayer
 
   alias OpenTrack.Food.Analysis
+  alias OpenTrack.Storage.Changes.AttachFileOutsideTransaction
 
   storage do
     blob_resource OpenTrack.Storage.Blob
@@ -98,7 +99,7 @@ defmodule OpenTrack.Food.FoodPhoto do
       change relate_actor(:user)
 
       change run_oban_trigger(:process_analysis)
-      change {AshStorage.Changes.AttachFile, argument: :uploaded_file, attachment: :image}
+      change {AttachFileOutsideTransaction, argument: :uploaded_file, attachment: :image}
     end
 
     update :process_analysis do

@@ -60,7 +60,9 @@ if config_env() == :prod do
 
   config :open_track, OpenTrack.Repo,
     database: database_path,
-    pool_size: String.to_integer(System.get_env("POOL_SIZE") || "1")
+    pool_size: String.to_integer(System.get_env("POOL_SIZE") || "8"),
+    busy_timeout: 20_000,
+    default_transaction_mode: :immediate
 
   # The secret key base is used to sign/encrypt cookies and other secrets.
   # A default value is used in config/dev.exs and config/test.exs but you

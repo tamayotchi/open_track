@@ -41,7 +41,7 @@ env:
     PHX_SERVER: "true"
     PORT: 4000
     DATABASE_PATH: /app/storage/open_track.db
-    POOL_SIZE: 1
+    POOL_SIZE: 8
     R2_BUCKET: tama-track
   secret:
     - SECRET_KEY_BASE

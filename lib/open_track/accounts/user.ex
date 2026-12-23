@@ -10,6 +10,8 @@ defmodule OpenTrack.Accounts.User do
 
   @session_lifetime_days Application.compile_env!(:open_track, :session_lifetime_days)
 
+  alias OpenTrack.Storage.Changes.AttachFileOutsideTransaction
+
   authentication do
     tokens do
       enabled? true
@@ -84,7 +86,7 @@ defmodule OpenTrack.Accounts.User do
       require_atomic? false
       argument :uploaded_avatar, :file, allow_nil?: false
 
-      change {AshStorage.Changes.AttachFile, argument: :uploaded_avatar, attachment: :avatar}
+      change {AttachFileOutsideTransaction, argument: :uploaded_avatar, attachment: :avatar}
     end
 
     update :change_password do
