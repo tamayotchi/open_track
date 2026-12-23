@@ -238,6 +238,11 @@ defmodule OpenTrackWeb.SettingsLiveTest do
     conn = log_in(conn, owner)
     {:ok, view, _} = live(conn, "/app/account/settings")
 
+    assert has_element?(
+             view,
+             "#avatar-form input[type='file'][data-resize-max-dim='512'][data-resize-quality='0.82']"
+           )
+
     input =
       file_input(view, "#avatar-form", :avatar, [
         %{name: "avatar.png", content: image_bytes(), type: "image/png"}
@@ -248,12 +253,17 @@ defmodule OpenTrackWeb.SettingsLiveTest do
     assert has_element?(view, "#remove-avatar")
     profile = Accounts.get_user_by_id!(owner.id, actor: owner, load: :avatar_url)
     assert is_binary(profile.avatar_url)
-    assert has_element?(view, "#account-avatar-image[src='#{profile.avatar_url}']")
+
+    assert has_element?(
+             view,
+             "#account-avatar-image[src='#{profile.avatar_url}'][decoding='async']"
+           )
+
     {:ok, account, _} = live(conn, "/app/profile/#{owner.nickname}")
 
     assert has_element?(
              account,
-             "#profile-avatar[src='#{profile.avatar_url}'][width='112'][height='112']"
+             "#profile-avatar[src='#{profile.avatar_url}'][width='112'][height='112'][decoding='async']"
            )
 
     refute has_element?(account, "#profile-avatar-placeholder")
